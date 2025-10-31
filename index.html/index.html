@@ -1,0 +1,402 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Happy Birthday — For You</title>
+<link rel="preload" href="akad.mp3" as="audio">
+<style>
+  /* Simple reset */
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    font-family: "Poppins", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    background: linear-gradient(180deg,#fffefc 0%, #fffaf5 35%, #f7f5f3 100%);
+    color:#2b2b2b;
+    display:flex;align-items:center;justify-content:center;padding:20px;overflow:hidden;
+  }
+
+  /* Page card */
+  .stage{
+    width:100%;max-width:1100px;height:80vh;background:rgba(255,255,255,0.95);
+    border-radius:18px;box-shadow:0 30px 80px rgba(20,15,30,0.12);
+    padding:28px;position:relative;overflow:hidden;display:grid;grid-template-columns:1fr 420px;gap:18px;
+  }
+  @media (max-width:900px){ .stage{grid-template-columns:1fr; padding:18px; height:auto} .right{order:-1} }
+
+  /* Left column: text & controls */
+  .left { padding:12px 8px; display:flex;flex-direction:column; gap:14px; }
+  h1 { font-size:36px; color:#b6862e; letter-spacing:0.3px; }
+  .subtitle { color:#5d5246; font-size:15px; }
+  .message { font-size:18px; line-height:1.6; color:#333; min-height:120px; }
+  .controls { display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+
+  .btn {
+    background:linear-gradient(180deg,#b6862e,#9a6f24);
+    color:white;border:none;padding:12px 16px;border-radius:999px;font-weight:600;cursor:pointer;
+    box-shadow:0 8px 24px rgba(150,110,40,0.18);
+  }
+  .btn:active{transform:translateY(2px)}
+  .btn-ghost {
+    background:transparent;border:2px solid #d7c08a;color:#5d5246;padding:10px 14px;border-radius:999px;cursor:pointer;
+  }
+
+  /* Right column: photo stack */
+  .right{ display:flex;align-items:center;justify-content:center; gap:12px; position:relative; }
+  .photo-wrap { width:360px; max-width:82vw; border-radius:16px; overflow:hidden; box-shadow:0 20px 60px rgba(20,10,40,0.08); background:#fff; }
+  .photo { width:100%; display:block; object-fit:cover; height:420px; }
+
+  /* small thumbnails under photo */
+  .thumb-row { display:flex; gap:10px; margin-top:10px; justify-content:center; }
+  .thumb { width:80px;height:60px;border-radius:10px;overflow:hidden; cursor:pointer; border:2px solid transparent; }
+  .thumb img{width:100%;height:100%;object-fit:cover}
+  .thumb.active { border-color:#b6862e; transform:scale(1.02) }
+
+  /* floating music control */
+  .music-floating { position:fixed; left:20px; bottom:20px; z-index:210; display:flex; gap:10px; align-items:center; }
+  .mini { width:48px;height:48px;border-radius:12px;background:white;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 22px rgba(0,0,0,0.12);cursor:pointer; border:1px solid rgba(180,150,80,0.12); font-weight:700; }
+
+  /* modal */
+  .modal { position:fixed; inset:0; display:flex;align-items:center;justify-content:center; z-index:300; pointer-events:none; opacity:0; transition:opacity .22s ease; }
+  .modal.show{ pointer-events:auto; opacity:1; }
+  .modal-box { background: linear-gradient(180deg,#fff,#fffaf0); padding:26px; border-radius:14px; box-shadow:0 30px 80px rgba(15,10,30,0.3); max-width:720px; width:94%; text-align:center; }
+
+  /* decorative hearts/petals */
+  .particle { position:fixed; pointer-events:none; z-index:150; }
+
+  /* confetti canvas */
+  #confetti { position:fixed; inset:0; z-index:160; pointer-events:none; }
+
+  /* small sparkle */
+  .spark { position:absolute; width:8px;height:8px;border-radius:50%; background:linear-gradient(180deg,#fff,#ffd8b6); filter:blur(.4px); opacity:.9; }
+
+  /* typing caret */
+  .caret { color:rgba(0,0,0,0.45); }
+
+  /* footer credit */
+  .credit { position:absolute; left:18px; bottom:14px; font-size:12px; color:#827363; }
+
+  /* animations for petals/hearts */
+  @keyframes riseUp {
+    0% { transform: translateY(0) rotate(0); opacity:1 }
+    100% { transform: translateY(-380px) rotate(720deg); opacity:0 }
+  }
+  @keyframes fall {
+    0% { transform: translateY(-50px) rotate(0); opacity:1 }
+    100% { transform: translateY(110vh) rotate(360deg); opacity:0 }
+  }
+</style>
+</head>
+<body>
+
+<canvas id="confetti"></canvas>
+
+<div class="stage" role="main" aria-live="polite">
+  <div class="left">
+    <h1>Happy Birthday — My Love</h1>
+    <div class="subtitle">Elegant • Warm • For you</div>
+
+    <div class="message" id="typed">
+      <!-- typing text will appear here -->
+    </div>
+
+    <div class="controls">
+      <button class="btn" id="openGift">Open My Message 🎁</button>
+      <button class="btn-ghost" id="toggleFull">Show Full Message</button>
+      <button class="btn-ghost" id="burstConfetti">Burst Confetti</button>
+    </div>
+
+    <div style="height:6px"></div>
+    <div style="font-size:13px;color:#7a6b5e">Music: <strong id="trackName">Akad</strong> — will try to play automatically</div>
+
+    <div class="credit">Made with ♥ by Noval</div>
+  </div>
+
+  <div class="right">
+    <div>
+      <div class="photo-wrap" id="photoWrap">
+        <img id="mainPhoto" class="photo" src="WhatsApp Image 2025-10-31 at 03.50.52.jpeg" alt="couple photo">
+      </div>
+
+      <div class="thumb-row" id="thumbRow">
+        <div class="thumb active" data-src="WhatsApp Image 2025-10-31 at 03.50.52.jpeg"><img src="WhatsApp Image 2025-10-31 at 03.50.52.jpeg" alt=""></div>
+        <div class="thumb" data-src="WhatsApp Image 2025-10-31 at 03.50.51 (1).jpeg"><img src="WhatsApp Image 2025-10-31 at 03.50.51 (1).jpeg" alt=""></div>
+        <div class="thumb" data-src="WhatsApp Image 2025-10-31 at 03.50.51.jpeg"><img src="WhatsApp Image 2025-10-31 at 03.50.51.jpeg" alt=""></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal full message -->
+<div class="modal" id="modal" aria-hidden="true">
+  <div class="modal-box" role="dialog" aria-modal="true">
+    <h2 style="color:#b6862e;margin-bottom:8px">A Little Letter</h2>
+    <p id="fullText" style="color:#3b2f2a;line-height:1.6">
+      <!-- full message text inserted by JS -->
+    </p>
+    <div style="display:flex;gap:10px;justify-content:center;margin-top:12px">
+      <button class="btn" id="closeModal">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- music controls -->
+<div class="music-floating" aria-hidden="false">
+  <div class="mini" id="playPause" title="Play/Pause">⏵</div>
+  <div style="font-size:13px;color:#3b2f2a">Now playing: <span id="trackLabel">Akad</span></div>
+</div>
+
+<!-- audio element -->
+<audio id="bgAudio" loop preload="auto">
+  <source src="Payung Teduh - Akad (Official Music Video).mp3" type="audio/mpeg">
+  Your browser does not support the audio element.
+</audio>
+
+<script>
+/* ---------------------------
+   Configurable texts & lines
+   --------------------------- */
+const typingLines = [
+  "Hey love, today the world feels softer because it's your day.",
+  "You are the calm in my chaos, the smile I start my mornings with.",
+  "I wish you a year of warmth, small joys, and dreams coming true.",
+  "Happy birthday — I love you more than words can say."
+];
+const fullLetter = `My dearest, 
+Every moment with you is a gentle reminder of how lucky I am. Thank you for being you — kind, patient, and beautiful inside-out. On your birthday I promise more laughter, little surprises, and all my heart. Always yours.`;
+
+/* ---------------------------
+   Typing effect
+   --------------------------- */
+const typedEl = document.getElementById('typed');
+let li = 0, ci = 0;
+function typeStep() {
+  if (li >= typingLines.length) return;
+  const line = typingLines[li];
+  if (ci < line.length) {
+    typedEl.innerHTML = escapeHtml(line.slice(0,ci+1)) + '<span class="caret">|</span>';
+    ci++;
+    setTimeout(typeStep, 36 + Math.random()*40);
+  } else {
+    // show full and proceed
+    typedEl.innerHTML = typingLines.slice(0, li+1).map(l=>escapeHtml(l)).join('<br><br>');
+    li++; ci=0;
+    setTimeout(typeStep, 700);
+  }
+}
+function escapeHtml(s){ return s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;'); }
+setTimeout(typeStep, 600);
+
+/* ---------------------------
+   Modal full message
+   --------------------------- */
+const modal = document.getElementById('modal');
+const fullTextEl = document.getElementById('fullText');
+document.getElementById('openGift').addEventListener('click', () => {
+  fullTextEl.textContent = fullLetter;
+  modal.classList.add('show');
+  modal.setAttribute('aria-hidden','false');
+  confettiBurst(); spawnPetals(12); tryPlayAudio();
+});
+document.getElementById('toggleFull').addEventListener('click', () => {
+  fullTextEl.textContent = fullLetter;
+  modal.classList.toggle('show');
+  modal.setAttribute('aria-hidden', modal.classList.contains('show') ? 'false' : 'true');
+});
+document.getElementById('closeModal').addEventListener('click', () => {
+  modal.classList.remove('show');
+  modal.setAttribute('aria-hidden','true');
+});
+
+/* ---------------------------
+   Thumbnail swap
+   --------------------------- */
+const thumbs = document.querySelectorAll('.thumb');
+const mainPhoto = document.getElementById('mainPhoto');
+thumbs.forEach(t => {
+  t.addEventListener('click', () => {
+    thumbs.forEach(x=>x.classList.remove('active'));
+    t.classList.add('active');
+    const s = t.getAttribute('data-src');
+    mainPhoto.src = s;
+    spawnHearts(6);
+  });
+});
+
+/* ---------------------------
+   Audio: autoplay attempt + fallback
+   --------------------------- */
+const bgAudio = document.getElementById('bgAudio');
+const playPause = document.getElementById('playPause');
+const trackLabel = document.getElementById('trackLabel');
+const trackName = document.getElementById('trackName');
+trackName.textContent = 'Akad';
+
+let isPlaying = false;
+function updatePlayUI(){
+  playPause.textContent = isPlaying ? '⏸' : '⏵';
+}
+playPause.addEventListener('click', toggleAudio);
+
+function toggleAudio(){
+  if(isPlaying){ bgAudio.pause(); isPlaying=false; updatePlayUI() }
+  else { bgAudio.play().then(()=>{ isPlaying=true; updatePlayUI() }).catch(()=>{ /* blocked */ promptUserGesture() }) }
+}
+
+/* Try autoplay on load. If blocked, play muted then unmute on user gesture.
+   Note: many browsers forbid unmuted autoplay without gesture; this is the best-effort approach. */
+function tryPlayAudio(){
+  bgAudio.play().then(()=>{ isPlaying=true; updatePlayUI(); }).catch(async (e)=>{
+    // attempt muted autoplay then unmute on first user click
+    try {
+      bgAudio.muted = true;
+      await bgAudio.play();
+      isPlaying = true; updatePlayUI();
+      // unmute when user interacts anywhere
+      const unlock = () => { bgAudio.muted = false; document.removeEventListener('click', unlock); }
+      document.addEventListener('click', unlock);
+    } catch(err){
+      // last fallback: show short notice (we won't show UI overlay, just rely on play button)
+      isPlaying = false; updatePlayUI();
+    }
+  });
+}
+
+// Try autoplay once on page load
+window.addEventListener('load', ()=> setTimeout(tryPlayAudio, 600));
+
+/* ---------------------------
+   Confetti (canvas)
+   --------------------------- */
+const confettiCanvas = document.getElementById('confetti');
+const confCtx = confettiCanvas.getContext('2d');
+let confPieces = [];
+function resizeCanvas(){ confettiCanvas.width = innerWidth; confettiCanvas.height = innerHeight; }
+window.addEventListener('resize', resizeCanvas);
+resizeCanvas();
+
+function confettiPiece(x,y,dx,dy,w,h,color,rot){ return {x,y,dx,dy,w,h,color,rot,rotd: (Math.random()*0.12-0.06)} }
+function confettiBurst(){
+  for(let i=0;i<120;i++){
+    confPieces.push(confettiPiece(Math.random()*innerWidth, Math.random()*innerHeight*0.35, (Math.random()-0.5)*6, 2+Math.random()*6, 6+Math.random()*10, 6+Math.random()*6, randomFrom(['#b6862e','#f6d9a6','#ffd6ea','#9be7ff','#ff9ccf']), Math.random()*360));
+  }
+  if(!animatingConfetti) { animatingConfetti = true; requestAnimationFrame(renderConfetti); }
+}
+function randomFrom(a){ return a[Math.floor(Math.random()*a.length)]; }
+let animatingConfetti = false;
+function renderConfetti(){
+  confCtx.clearRect(0,0,confettiCanvas.width, confettiCanvas.height);
+  for(let i=confPieces.length-1;i>=0;i--){
+    const p = confPieces[i];
+    p.x += p.dx; p.y += p.dy; p.dy += 0.06; p.rot += p.rotd;
+    confCtx.save();
+    confCtx.translate(p.x,p.y); confCtx.rotate(p.rot);
+    confCtx.fillStyle = p.color; confCtx.fillRect(-p.w/2, -p.h/2, p.w, p.h*0.6);
+    confCtx.restore();
+    if(p.y > innerHeight + 50) confPieces.splice(i,1);
+  }
+  if(confPieces.length>0) requestAnimationFrame(renderConfetti); else animatingConfetti = false;
+}
+
+/* ---------------------------
+   Petals (DOM elements falling)
+   --------------------------- */
+function spawnPetals(n=10){
+  for(let i=0;i<n;i++){
+    const el = document.createElement('div');
+    el.className = 'particle';
+    const size = 18 + Math.random()*28;
+    el.style.width = size+'px';
+    el.style.height = size+'px';
+    el.style.left = (10 + Math.random()*80) + '%';
+    el.style.top = (-10 - Math.random()*30) + 'px';
+    el.style.opacity = (0.7 + Math.random()*0.4);
+    el.style.transform = `rotate(${Math.random()*360}deg)`;
+    el.innerHTML = `<svg viewBox="0 0 24 24" style="width:100%;height:100%"><path fill="${randomFrom(['#f6cfc9','#ffd6ea','#ffe5c2','#fbe7d0'])}" d="M12 21s-7.5-4.5-9.5-7.2C-1 9.6 4.3 4 8 6.2 10 7.6 12 9.4 12 9.4s2-1.8 4-3.2C19.7 4 25 9.6 21.5 13.8 19.5 16.6 12 21 12 21z"/></svg>`;
+    document.body.appendChild(el);
+    // animate down
+    const dur = 5000 + Math.random()*4000;
+    el.animate([
+      { transform: el.style.transform + ' translateY(0)', opacity: el.style.opacity },
+      { transform: el.style.transform + ' translateY(110vh) rotate(' + (720+Math.random()*360) + 'deg)', opacity: 0 }
+    ], { duration: dur, easing:'cubic-bezier(.2,.7,.2,1)' });
+    setTimeout(()=> el.remove(), dur+200);
+  }
+}
+
+/* ---------------------------
+   Floating hearts (burst)
+   --------------------------- */
+function spawnHearts(n=6){
+  for(let i=0;i<n;i++){
+    createHeart();
+    setTimeout(createHeart, i*160);
+  }
+}
+function createHeart(){
+  const svgNS = "http://www.w3.org/2000/svg";
+  const s = document.createElementNS(svgNS,'svg');
+  s.setAttribute('viewBox','0 0 24 24');
+  s.setAttribute('class','particle');
+  s.style.width = (18 + Math.random()*36) + 'px';
+  s.style.left = (40 + Math.random()*20) + '%';
+  s.style.bottom = '10px';
+  s.style.opacity = 0.95;
+  s.style.zIndex = 220;
+  s.innerHTML = '<path fill="'+randomFrom(['#ff4d98','#ff8ccf','#ffd6ea','#ffb0d8'])+'" d="M12 21s-7.5-4.5-9.5-7.2C-1 9.6 4.3 4 8 6.2 10 7.6 12 9.4 12 9.4s2-1.8 4-3.2C19.7 4 25 9.6 21.5 13.8 19.5 16.6 12 21 12 21z"/>';
+  document.body.appendChild(s);
+  const dur = 3800 + Math.random()*1600;
+  s.animate([
+    { transform: 'translateY(0) scale(.9)', opacity:1 },
+    { transform: 'translateY(-320px) scale(1.1)', opacity:0 }
+  ], { duration: dur, easing:'cubic-bezier(.2,.7,.2,1)' });
+  setTimeout(()=> s.remove(), dur+200);
+}
+
+/* ---------------------------
+   Small helper: spawn hearts on photo click
+   --------------------------- */
+document.getElementById('photoWrap').addEventListener('click', ()=> { spawnHearts(8); confettiBurst(); tryPlayAudio(); });
+
+/* ---------------------------
+   Utility / interactions
+   --------------------------- */
+document.getElementById('burstConfetti').addEventListener('click', ()=> { confettiBurst(); spawnPetals(16); spawnHearts(8); });
+document.getElementById('openGift').addEventListener('dblclick', ()=> { /* easter: double click */ confettiBurst(); spawnPetals(24); spawnHearts(14); });
+
+/* spawn small sparkles */
+(function smallSparks(){
+  for(let i=0;i<12;i++){
+    const sp = document.createElement('div');
+    sp.className = 'spark';
+    sp.style.left = (5 + Math.random()*85) + '%';
+    sp.style.top = (8 + Math.random()*70) + '%';
+    sp.style.opacity = 0.6 + Math.random()*0.4;
+    document.body.appendChild(sp);
+    setTimeout(()=> sp.remove(), 7000 + Math.random()*8000);
+  }
+})();
+
+/* quick helper to indicate user gesture when autoplay blocked */
+function promptUserGesture(){
+  // brief subtle pulse on play button
+  playPause.animate([{ transform:'scale(1)'},{ transform:'scale(1.06)'},{ transform:'scale(1)' }], { duration:900, iterations:2 });
+}
+
+/* small initial bursts to make page lively */
+setTimeout(()=>{ confettiBurst(); spawnPetals(8); spawnHearts(6); }, 1200);
+
+/* helper: spawn multiple petals */
+function spawnPetals(n){ for(let i=0;i<n;i++){ setTimeout(()=> spawnPetals(1), i*160); break; } }
+
+/* initial typing and full text */
+document.getElementById('fullText').textContent = fullLetter;
+
+/* small accessibility: pause music if tab hidden */
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && isPlaying) { try { bgAudio.pause(); isPlaying=false; updatePlayUI(); } catch(e){} }
+});
+
+</script>
+</body>
+</html>
